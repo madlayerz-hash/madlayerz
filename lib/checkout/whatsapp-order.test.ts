@@ -3,8 +3,8 @@ import { buildWhatsappOrderMessage, whatsappOrderUrl } from './whatsapp-order';
 
 const contact = { name: 'Ana Pérez', email: 'ana@example.com', phone: '+56912345678' };
 const items = [
-  { name: 'Busto Rostro', variantName: 'Verde', quantity: 2, unitPriceClp: 5000 },
-  { name: 'Llavero', quantity: 1, unitPriceClp: 2000 },
+  { name: 'Busto Rostro', variantName: 'Verde', quantity: 2, unitPriceClp: 5000, imageUrl: '/products/busto-rostro-verde.jpg' },
+  { name: 'Llavero', quantity: 1, unitPriceClp: 2000, imageUrl: '/products/placeholder.svg' },
 ];
 
 describe('buildWhatsappOrderMessage', () => {
@@ -26,6 +26,24 @@ describe('buildWhatsappOrderMessage', () => {
     expect(msg).toContain('Teléfono: +56912345678');
     expect(msg).toContain('Región: Región Metropolitana');
     expect(msg).toContain('Dirección: Av. Siempre Viva 742');
+  });
+
+  it('agrega el enlace a la foto de cada producto, salvo el placeholder', () => {
+    const msg = buildWhatsappOrderMessage({ items, contact, delivery: { method: 'retiro' }, shippingCostClp: 0 });
+
+    expect(msg).toContain('• 2 × Busto Rostro (Verde): $10.000\n  Foto: https://madlayerz.cl/products/busto-rostro-verde.jpg');
+    expect(msg).not.toContain('placeholder.svg');
+  });
+
+  it('deja intactas las fotos que ya son URL completas', () => {
+    const msg = buildWhatsappOrderMessage({
+      items: [{ name: 'Gato', quantity: 1, unitPriceClp: 3000, imageUrl: 'https://cdn.example.com/gato.jpg' }],
+      contact,
+      delivery: { method: 'retiro' },
+      shippingCostClp: 0,
+    });
+
+    expect(msg).toContain('Foto: https://cdn.example.com/gato.jpg');
   });
 
   it('indica retiro sin dirección ni costo de envío', () => {
