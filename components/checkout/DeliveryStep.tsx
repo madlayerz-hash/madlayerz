@@ -25,6 +25,7 @@ export function DeliveryStep({
   const [region, setRegion] = useState<Region>('metropolitana');
   const [address, setAddress] = useState('');
   const [useManualEntry, setUseManualEntry] = useState(savedAddresses.length === 0);
+  const [addressError, setAddressError] = useState('');
 
   const cost = method === 'retiro' ? 0 : calculateShippingCost('domicilio', region);
 
@@ -33,7 +34,12 @@ export function DeliveryStep({
     if (method === 'retiro') {
       onContinue({ method: 'retiro' }, 0);
     } else {
-      onContinue({ method: 'domicilio', region, address }, cost);
+      if (address.trim().length < 5) {
+        setAddressError('Escribe la dirección de despacho (calle, número y comuna).');
+        return;
+      }
+      setAddressError('');
+      onContinue({ method: 'domicilio', region, address: address.trim() }, cost);
     }
   }
 
@@ -85,6 +91,7 @@ export function DeliveryStep({
           </select>
           <label htmlFor="address">Dirección</label>
           <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="rounded-full bg-transparent px-4 py-2" />
+          {addressError && <p className="text-sm text-red-500">{addressError}</p>}
         </div>
       )}
 
