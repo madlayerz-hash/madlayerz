@@ -6,18 +6,22 @@ import { useCartStore } from '@/lib/cart/cart-store';
 import { createBrowserSupabaseClient } from '@/lib/supabase/browser-client';
 import { fetchAddresses, type Address } from '@/lib/supabase/queries';
 import type { ShippingInfoInput, DeliveryInput, PaymentMethodInput } from '@/lib/validation/checkout-schema';
-import { formatClp } from '@/lib/site';
+import { SITE_IN_DEVELOPMENT, formatClp } from '@/lib/site';
+import { whatsappOrderUrl } from '@/lib/checkout/whatsapp-order';
 import { ShippingStep } from '@/components/checkout/ShippingStep';
 import { DeliveryStep } from '@/components/checkout/DeliveryStep';
 import { PaymentStep } from '@/components/checkout/PaymentStep';
 import { ConfirmationScreen } from '@/components/checkout/ConfirmationScreen';
+import { WhatsappOrderStep } from '@/components/checkout/WhatsappOrderStep';
 
-type Step = 'shipping' | 'delivery' | 'payment' | 'done';
+type Step = 'shipping' | 'delivery' | 'payment' | 'whatsapp' | 'done';
 
+// Mientras el sitio está en desarrollo no hay pago en línea: el último paso
+// envía el pedido por WhatsApp en vez de pasar a Mercado Pago.
 const STEP_LABELS: { key: Step; label: string }[] = [
   { key: 'shipping', label: 'Datos' },
   { key: 'delivery', label: 'Entrega' },
-  { key: 'payment', label: 'Pago' },
+  SITE_IN_DEVELOPMENT ? { key: 'whatsapp', label: 'WhatsApp' } : { key: 'payment', label: 'Pago' },
 ];
 
 export default function CheckoutPage() {
@@ -32,6 +36,7 @@ export default function CheckoutPage() {
   // reutiliza ese pedido en vez de crear uno duplicado.
   const [placedOrder, setPlacedOrder] = useState<{ id: string; totalClp: number } | null>(null);
   const [error, setError] = useState('');
+  const [whatsappLink, setWhatsappLink] = useState('');
   const [mounted, setMounted] = useState(false);
 
   const items = useCartStore((state) => state.items);
@@ -132,6 +137,22 @@ export default function CheckoutPage() {
     }
   }
 
+  function handleDeliveryContinue(data: DeliveryInput, cost: number) {
+    setDelivery({ data, cost });
+
+    if (!SITE_IN_DEVELOPMENT || !shipping) {
+      setStep('payment');
+      return;
+    }
+
+    const url = whatsappOrderUrl({ items, contact: shipping, delivery: data, shippingCostClp: cost });
+    setWhatsappLink(url);
+    setStep('whatsapp');
+    // Se abre dentro del clic de "Continuar" para que el navegador no lo bloquee.
+    // Si igual lo bloquea, el paso siguiente muestra el botón para abrirlo a mano.
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
   const totalClp = subtotalClp + (delivery?.cost ?? 0);
 
   if (mounted && items.length === 0 && step !== 'done') {
@@ -188,11 +209,12 @@ export default function CheckoutPage() {
         <ShippingStep initialValues={initialValues} onContinue={(data) => { setShipping(data); setStep('delivery'); }} />
       )}
       {step === 'delivery' && (
-        <DeliveryStep savedAddresses={savedAddresses} onContinue={(data, cost) => { setDelivery({ data, cost }); setStep('payment'); }} />
+        <DeliveryStep savedAddresses={savedAddresses} onContinue={handleDeliveryContinue} />
       )}
       {step === 'payment' && (
         <PaymentStep onConfirm={handlePaymentConfirm} totalClp={totalClp} submitting={submitting} error={error} />
       )}
+      {step === 'whatsapp' && <WhatsappOrderStep url={whatsappLink} />}
       {step === 'done' && order && <ConfirmationScreen orderId={order.id} totalClp={order.totalClp} />}
     </main>
   );
