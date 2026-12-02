@@ -1,0 +1,16 @@
+{
+  "name": "MadLayerz Pedidos",
+  "short_name": "Pedidos",
+  "description": "Pedidos de MadLayerz y su avance de producción.",
+  "id": "/admin/pedidos",
+  "start_url": "/admin/pedidos",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#0b0d0c",
+  "theme_color": "#16a34a",
+  "icons": [
+    { "src": "/admin-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

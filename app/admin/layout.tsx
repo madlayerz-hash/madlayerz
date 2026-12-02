@@ -1,10 +1,21 @@
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth/require-admin';
 
+// La app de pedidos se instala en el teléfono desde /admin/pedidos.
+export const metadata: Metadata = {
+  title: 'Admin',
+  manifest: '/admin.webmanifest',
+  robots: { index: false, follow: false },
+  icons: { apple: '/admin-icon-192.png' },
+};
+
+export const viewport: Viewport = { themeColor: '#16a34a' };
+
 const TABS = [
+  { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin/productos', label: 'Productos' },
   { href: '/admin/categorias', label: 'Categorías' },
-  { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin/cotizaciones', label: 'Cotizaciones' },
 ];
 

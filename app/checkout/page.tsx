@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useCartStore } from '@/lib/cart/cart-store';
 import { createBrowserSupabaseClient } from '@/lib/supabase/browser-client';
@@ -37,6 +37,8 @@ export default function CheckoutPage() {
   const [placedOrder, setPlacedOrder] = useState<{ id: string; totalClp: number } | null>(null);
   const [error, setError] = useState('');
   const [whatsappLink, setWhatsappLink] = useState('');
+  // Evita registrar dos veces el mismo pedido si el cliente vuelve y reenvía.
+  const savedWhatsappOrder = useRef<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
   const items = useCartStore((state) => state.items);
@@ -145,12 +147,45 @@ export default function CheckoutPage() {
       return;
     }
 
+    saveWhatsappOrder(shipping, data);
+
     const url = whatsappOrderUrl({ items, contact: shipping, delivery: data, shippingCostClp: cost });
     setWhatsappLink(url);
     setStep('whatsapp');
     // Se abre dentro del clic de "Continuar" para que el navegador no lo bloquee.
     // Si igual lo bloquea, el paso siguiente muestra el botón para abrirlo a mano.
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  /**
+   * Registra el pedido en la base de datos para que aparezca en la app de
+   * pedidos y llegue la notificación. No se espera la respuesta: WhatsApp tiene
+   * que abrirse dentro del mismo clic, y si el registro falla el cliente igual
+   * envía su pedido por WhatsApp. `keepalive` deja terminar la petición aunque
+   * el navegador cambie de pestaña.
+   */
+  function saveWhatsappOrder(contact: ShippingInfoInput, data: DeliveryInput) {
+    const body = JSON.stringify({
+      customerName: contact.name,
+      customerEmail: contact.email,
+      customerPhone: contact.phone,
+      deliveryMethod: data.method,
+      region: data.method === 'domicilio' ? data.region : undefined,
+      address: data.method === 'domicilio' ? data.address : undefined,
+      paymentMethod: 'whatsapp',
+      items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, variantName: i.variantName })),
+    });
+
+    if (savedWhatsappOrder.current === body) return;
+    savedWhatsappOrder.current = body;
+
+    fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+      .then((response) => {
+        if (!response.ok) savedWhatsappOrder.current = null;
+      })
+      .catch(() => {
+        savedWhatsappOrder.current = null;
+      });
   }
 
   const totalClp = subtotalClp + (delivery?.cost ?? 0);

@@ -11,6 +11,8 @@ import {
 import { calculateShippingCost, type Region } from '@/lib/shipping/shipping-cost';
 import { buildOrderConfirmationEmail } from '@/lib/email/order-confirmation';
 import { NOTIFICATION_EMAIL, RESEND_FROM, sendEmailSafely } from '@/lib/email/resend-client';
+import { sendPushToAdmins, withTimeout } from '@/lib/push/send';
+import { itemsSummary, newOrderNotification } from '@/lib/push/order-notifications';
 
 export async function POST(request: Request) {
   const parsed = orderRequestSchema.safeParse(await request.json().catch(() => null));
@@ -80,6 +82,21 @@ export async function POST(request: Request) {
       subtotalClp,
       shippingCostClp,
     }).catch(() => undefined);
+
+    // Aviso al teléfono del administrador. Se espera (con tope) porque en Vercel
+    // el trabajo pendiente se corta al responder; si falla, el pedido igual queda.
+    await withTimeout(
+      sendPushToAdmins(
+        newOrderNotification({
+          id: orderId,
+          customerName: input.customerName,
+          totalClp: subtotalClp + shippingCostClp,
+          stage: 'nuevo',
+          itemsText: itemsSummary(items),
+        })
+      ).catch(() => undefined),
+      4000
+    );
 
     return NextResponse.json({ orderId, subtotalClp, shippingCostClp, totalClp: subtotalClp + shippingCostClp });
   } catch (error) {

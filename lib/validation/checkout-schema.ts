@@ -19,5 +19,6 @@ export const deliverySchema = z.discriminatedUnion('method', [
 
 export type DeliveryInput = z.infer<typeof deliverySchema>;
 
-export const paymentMethodSchema = z.enum(['flow', 'mercadopago']);
+// 'whatsapp': pedido enviado por WhatsApp mientras no hay pago en línea (SITE_IN_DEVELOPMENT).
+export const paymentMethodSchema = z.enum(['flow', 'mercadopago', 'whatsapp']);
 export type PaymentMethodInput = z.infer<typeof paymentMethodSchema>;

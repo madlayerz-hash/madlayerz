@@ -42,7 +42,7 @@ export interface CreateOrderInput {
   region?: string;
   address?: string;
   shippingCostClp: number;
-  paymentMethod: 'flow' | 'mercadopago';
+  paymentMethod: 'flow' | 'mercadopago' | 'whatsapp';
   subtotalClp: number;
   items: { productId: string; quantity: number; unitPriceClp: number; variantName?: string }[];
 }
