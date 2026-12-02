@@ -1,13 +1,24 @@
 import type { CartItem } from '@/lib/cart/cart-store';
 import type { DeliveryInput, ShippingInfoInput } from '@/lib/validation/checkout-schema';
 import { REGION_LABELS } from '@/lib/shipping/shipping-cost';
-import { formatClp, whatsappUrl } from '@/lib/site';
+import { PLACEHOLDER_IMAGE, SITE_URL, formatClp, whatsappUrl } from '@/lib/site';
 
 export interface WhatsappOrder {
-  items: Pick<CartItem, 'name' | 'variantName' | 'quantity' | 'unitPriceClp'>[];
+  items: (Pick<CartItem, 'name' | 'variantName' | 'quantity' | 'unitPriceClp'> & { imageUrl?: string })[];
   contact: ShippingInfoInput;
   delivery: DeliveryInput;
   shippingCostClp: number;
+}
+
+/**
+ * El enlace wa.me sólo admite texto, así que la foto va como enlace: WhatsApp
+ * muestra la vista previa del primero y los demás se abren con un toque.
+ * Las rutas del sitio (/products/...) se vuelven absolutas; el placeholder se omite.
+ */
+function photoUrl(imageUrl?: string): string | null {
+  if (!imageUrl || imageUrl === PLACEHOLDER_IMAGE) return null;
+  if (/^https?:\/\//.test(imageUrl)) return imageUrl;
+  return `${SITE_URL}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
 }
 
 /**
@@ -17,9 +28,11 @@ export interface WhatsappOrder {
 export function buildWhatsappOrderMessage({ items, contact, delivery, shippingCostClp }: WhatsappOrder): string {
   const subtotal = items.reduce((sum, i) => sum + i.unitPriceClp * i.quantity, 0);
 
-  const productLines = items.map((i) => {
+  const productLines = items.flatMap((i) => {
     const color = i.variantName ? ` (${i.variantName})` : '';
-    return `• ${i.quantity} × ${i.name}${color}: ${formatClp(i.unitPriceClp * i.quantity)}`;
+    const line = `• ${i.quantity} × ${i.name}${color}: ${formatClp(i.unitPriceClp * i.quantity)}`;
+    const photo = photoUrl(i.imageUrl);
+    return photo ? [line, `  Foto: ${photo}`] : [line];
   });
 
   const deliveryLines =
