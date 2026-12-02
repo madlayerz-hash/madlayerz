@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface AdminOrderItem {
+  productId: string;
   name: string;
   quantity: number;
   unitPriceClp: number;
@@ -30,7 +31,7 @@ export interface AdminOrder {
 const ORDER_SELECT = `
   id, created_at, customer_name, customer_email, customer_phone, delivery_method, region, address,
   shipping_cost_clp, subtotal_clp, total_clp, payment_method, status, stage, stage_updated_at,
-  order_items ( quantity, unit_price_clp, variant_name,
+  order_items ( product_id, quantity, unit_price_clp, variant_name,
     products ( name, image_url, product_variants ( name, image_url ) ) )
 `;
 
@@ -52,6 +53,7 @@ interface Row {
   stage_updated_at: string | null;
   order_items:
     | {
+        product_id: string;
         quantity: number;
         unit_price_clp: number;
         variant_name: string | null;
@@ -85,6 +87,7 @@ export function mapAdminOrder(row: Row): AdminOrder {
     items: (row.order_items ?? []).map((item) => {
       const variant = item.products?.product_variants?.find((v) => v.name === item.variant_name);
       return {
+        productId: item.product_id,
         name: item.products?.name ?? 'Producto eliminado',
         quantity: item.quantity,
         unitPriceClp: item.unit_price_clp,

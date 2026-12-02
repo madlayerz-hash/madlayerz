@@ -19,6 +19,7 @@ const row = {
   stage_updated_at: null,
   order_items: [
     {
+      product_id: 'p1',
       quantity: 2,
       unit_price_clp: 5000,
       variant_name: 'Verde',
@@ -28,7 +29,7 @@ const row = {
         product_variants: [{ name: 'Verde', image_url: '/products/busto-rostro-verde.jpg' }],
       },
     },
-    { quantity: 1, unit_price_clp: 2000, variant_name: null, products: null },
+    { product_id: 'p2', quantity: 1, unit_price_clp: 2000, variant_name: null, products: null },
   ],
 };
 

@@ -7,6 +7,7 @@ import { REGION_LABELS, type Region } from '@/lib/shipping/shipping-cost';
 import { formatClp } from '@/lib/site';
 import { StageControl } from '@/components/admin/orders/StageControl';
 import { PaymentStatusSelect } from '@/components/admin/orders/PaymentStatusSelect';
+import { ModelPanel } from '@/components/admin/orders/ModelPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,9 @@ export default async function AdminPedidoPage({ params }: { params: { id: string
   if (!order) notFound();
 
   const wa = whatsappNumber(order.customerPhone);
-  const greeting = encodeURIComponent(`Hola ${order.customerName}, te escribo de MadLayerz por tu pedido #${shortOrderId(order.id)}.`);
+  const greeting = encodeURIComponent(
+    `Hola ${order.customerName}, te escribo de MadLayerz por tu pedido #${shortOrderId(order.id)}.`
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -29,7 +32,9 @@ export default async function AdminPedidoPage({ params }: { params: { id: string
         </h1>
         <p className="text-sm opacity-75">
           #{shortOrderId(order.id)} ·{' '}
-          {new Date(order.createdAt).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}
+          {new Date(order.createdAt).toLocaleString('es-CL', {
+            timeZone: 'America/Santiago',
+          })}
           {order.paymentMethod === 'whatsapp' ? ' · por WhatsApp' : ''}
         </p>
       </header>
@@ -41,20 +46,23 @@ export default async function AdminPedidoPage({ params }: { params: { id: string
           Productos
         </h2>
         {order.items.map((item, index) => (
-          <div key={index} className="flex items-center gap-3">
-            {item.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={item.imageUrl} alt="" className="h-16 w-16 flex-none rounded-xl object-cover" />
-            ) : (
-              <div className="glass-surface h-16 w-16 flex-none rounded-xl" />
-            )}
-            <div className="flex-1">
-              <p className="font-semibold">
-                {item.quantity}× {item.name}
-              </p>
-              {item.variantName && <p className="text-sm opacity-80">Color: {item.variantName}</p>}
+          <div key={index} className="flex flex-col gap-1 border-b border-current/10 pb-3 last:border-0">
+            <div className="flex items-center gap-3">
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.imageUrl} alt="" className="h-16 w-16 flex-none rounded-xl object-cover" />
+              ) : (
+                <div className="glass-surface h-16 w-16 flex-none rounded-xl" />
+              )}
+              <div className="flex-1">
+                <p className="font-semibold">
+                  {item.quantity}× {item.name}
+                </p>
+                {item.variantName && <p className="text-sm opacity-80">Color: {item.variantName}</p>}
+              </div>
+              <span className="text-sm">{formatClp(item.unitPriceClp * item.quantity)}</span>
             </div>
-            <span className="text-sm">{formatClp(item.unitPriceClp * item.quantity)}</span>
+            {item.name !== 'Producto eliminado' && <ModelPanel productId={item.productId} productName={item.name} />}
           </div>
         ))}
         <div className="border-t border-current/10 pt-2 text-sm">
@@ -82,7 +90,10 @@ export default async function AdminPedidoPage({ params }: { params: { id: string
           <a href={`tel:${order.customerPhone}`} className="glass-surface rounded-full px-4 py-2 text-sm font-semibold">
             Llamar
           </a>
-          <a href={`mailto:${order.customerEmail}`} className="glass-surface rounded-full px-4 py-2 text-sm font-semibold">
+          <a
+            href={`mailto:${order.customerEmail}`}
+            className="glass-surface rounded-full px-4 py-2 text-sm font-semibold"
+          >
             Email
           </a>
         </div>
