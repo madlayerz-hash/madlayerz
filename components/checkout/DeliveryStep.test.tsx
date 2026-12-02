@@ -44,4 +44,16 @@ describe('DeliveryStep', () => {
       4500
     );
   });
+
+  it('no continúa con despacho a domicilio si falta la dirección', async () => {
+    const user = userEvent.setup();
+    const onContinue = vi.fn();
+
+    render(<DeliveryStep onContinue={onContinue} />);
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(screen.getByText(/escribe la dirección de despacho/i)).toBeInTheDocument();
+  });
 });
