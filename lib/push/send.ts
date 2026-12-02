@@ -1,5 +1,6 @@
 import webpush from 'web-push';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin-client';
+import { checkVapidKeys } from './vapid-check';
 
 /**
  * Notificaciones push al teléfono del administrador (Web Push con VAPID).
@@ -21,14 +22,14 @@ export interface PushPayload {
 }
 
 export function pushIsConfigured(): boolean {
-  return Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
+  return checkVapidKeys(process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY) === null;
 }
 
 function configure() {
   webpush.setVapidDetails(
     'mailto:madlayerz@gmail.com',
-    process.env.VAPID_PUBLIC_KEY!,
-    process.env.VAPID_PRIVATE_KEY!
+    process.env.VAPID_PUBLIC_KEY!.trim(),
+    process.env.VAPID_PRIVATE_KEY!.trim()
   );
 }
 

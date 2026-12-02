@@ -102,7 +102,7 @@ export function PushSetup({ publicKey }: { publicKey: string | null }) {
       {state === 'sin-soporte' && <p>Este navegador no admite notificaciones. Usa Chrome en Android.</p>}
       {state === 'sin-configurar' && (
         <p>
-          Las notificaciones aún no están configuradas.{' '}
+          Las notificaciones aún no están configuradas correctamente.{' '}
           <Link href="/admin/pedidos/notificaciones" className="font-semibold underline">
             Ver cómo activarlas
           </Link>

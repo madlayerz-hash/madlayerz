@@ -4,6 +4,7 @@ import { fetchAdminOrders, type AdminOrder } from '@/lib/orders/admin-orders';
 import { isOpenStage, stageInfo } from '@/lib/orders/stages';
 import { formatClp } from '@/lib/site';
 import { PushSetup } from '@/components/admin/orders/PushSetup';
+import { checkVapidKeys } from '@/lib/push/vapid-check';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +52,14 @@ export default async function AdminPedidosPage({ searchParams }: { searchParams:
         <span className="text-sm opacity-75">{open.length} en curso</span>
       </div>
 
-      <PushSetup publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+      {/* Con claves mal configuradas no se ofrece activar: se manda a la página de ayuda. */}
+      <PushSetup
+        publicKey={
+          checkVapidKeys(process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY) === null
+            ? process.env.VAPID_PUBLIC_KEY!.trim()
+            : null
+        }
+      />
 
       <nav className="mb-4 flex gap-2 text-sm">
         {FILTERS.map((f) => (
